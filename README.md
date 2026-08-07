@@ -1,5 +1,5 @@
 # 💫 About Me:
-🔭 I'm currently working on<br>Full-stack tools & document automation, alongside my AI minor coursework at IIT Ropar<br>🌱 I'm currently learning<br>AI/ML fundamentals (Minor at IIT Ropar), Digital Electronics, and DSA<br><br>## 🎓 Education<br>- Minor in AI — IIT Ropar<br>- B.Tech CSE
+🔭 I'm currently working on<br>Full-stack tools & document automation, alongside my AI minor coursework at IIT Ropar<br>🌱 I'm currently learning<br>AI/ML fundamentals (Minor at IIT Ropar), Digital Electronics, and DSA<br><br>## 🎓 Education<br>- Major in AI — IIT Ropar<br>- B.Tech CSE
 
 
 ## 🌐 Socials:
