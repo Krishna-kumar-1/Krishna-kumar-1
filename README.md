@@ -43,7 +43,15 @@ I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2
 
 ## 🏆 Trophies
 
-![GitHub profile trophies](https://github-profile-trophy.vercel.app/?username=Krishna-kumar-1&theme=tokyonight&no-frame=true)
+![GitHub profile trophies](https://trophy.ryglcloud.net/?username=Krishna-kumar-1&theme=tokyonight&no-frame=true)
+
+## 🐍 Contribution Snake
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake.svg" />
+  <img alt="github-snake" src="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake.svg" />
+</picture>
 
 ## 🌐 Connect
 
