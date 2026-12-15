@@ -1,8 +1,18 @@
 # Krish — 3D Animated Shorts Creator & Creative Developer
 
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&pause=1000&color=7AA2F7&center=true&vCenter=true&width=600&lines=3D+Animated+Shorts+Creator;Three.js+%2B+Blender+pipelines;Frame-by-frame+craft+studies" alt="Typing intro" />
+</p>
+
 Hi, I'm **Krish** — I build 3D cartoon Shorts and the creative tooling behind them. My work combines a Three.js + Blender-to-GLB animation pipeline with frame-by-frame studies of what makes short-form video hold attention, plus toolsmithing for AI-assisted animation.
 
 I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2026**.
+
+<p align="center">
+  <a href="https://www.youtube.com/@KrishClips5000"><img src="https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
+  <a href="https://www.linkedin.com/in/krishna-kumar012/"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
+  <img src="https://komarev.com/ghpvc/?username=Krishna-kumar-1&color=blueviolet&style=for-the-badge&label=Profile+views" alt="Profile views" />
+</p>
 
 ---
 
@@ -39,7 +49,11 @@ I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2
 
 ![Krishna-kumar-1's GitHub stats](https://github-readme-stats.vercel.app/api?username=Krishna-kumar-1&show_icons=true&theme=tokyonight)
 
+![Top languages](https://github-readme-stats.vercel.app/api/top-langs/?username=Krishna-kumar-1&layout=compact&theme=tokyonight)
+
 ![GitHub streak](https://streak-stats.demolab.com/?user=Krishna-kumar-1&theme=tokyonight)
+
+![Contribution activity graph](https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=Krishna-kumar-1&theme=tokyo-night&hide_border=true&area=true)
 
 ## 🏆 Trophies
 
