@@ -13,9 +13,21 @@ I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2
 - **Measured QA gates** — frame-accurate checks on timing, motion, and render quality before anything ships
 - **Craft studies** — viral Shorts broken down frame-by-frame to learn pacing, hooks, and visual payoff
 
+## ⭐ Featured Project
+
+**[Wheatbelt Meadow — Three.js Showcase](https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase)** — a public Three.js scene showcasing the environment, lighting, and motion craft behind my 3D Shorts work.
+
 ## 🛠️ Tech & Tools
 
-![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white) ![Blender](https://img.shields.io/badge/Blender-F5792A?style=for-the-badge&logo=blender&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white) ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white) ![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)
+**Languages & web:**
+
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+
+**3D, video & workflow:**
+
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white) ![Blender](https://img.shields.io/badge/Blender-F5792A?style=for-the-badge&logo=blender&logoColor=white) ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white) ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white) ![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)
+
+🌱 **Currently learning:** advanced character animation and lighting in Blender, shader craft for Three.js scenes, and retention-focused short-form editing.
 
 ## 🎯 Current Focus
 
@@ -28,6 +40,10 @@ I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2
 ![Krishna-kumar-1's GitHub stats](https://github-readme-stats.vercel.app/api?username=Krishna-kumar-1&show_icons=true&theme=tokyonight)
 
 ![GitHub streak](https://streak-stats.demolab.com/?user=Krishna-kumar-1&theme=tokyonight)
+
+## 🏆 Trophies
+
+![GitHub profile trophies](https://github-profile-trophy.vercel.app/?username=Krishna-kumar-1&theme=tokyonight&no-frame=true)
 
 ## 🌐 Connect
 
