@@ -23,6 +23,8 @@ I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2
 - **Measured QA gates** — frame-accurate checks on timing, motion, and render quality before anything ships
 - **Craft studies** — viral Shorts broken down frame-by-frame to learn pacing, hooks, and visual payoff
 
+📖 **Read the full write-up:** [How I Build 3D Shorts](docs/how-i-build-shorts.md) — the pipeline stages, export checks, and QA gates behind every video.
+
 ## ⭐ Featured Project
 
 **[Wheatbelt Meadow — Three.js Showcase](https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase)** — a public Three.js scene showcasing the environment, lighting, and motion craft behind my 3D Shorts work.
