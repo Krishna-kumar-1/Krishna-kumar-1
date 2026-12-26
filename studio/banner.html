@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Banner scene</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1409; }
+      body { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      #scene { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+      #scene:active { cursor: grabbing; }
+
+      .plate {
+        background: rgba(16, 12, 4, 0.62);
+        color: #fdf6e3;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 226, 160, 0.22);
+        border-radius: 10px;
+      }
+      #caption {
+        position: fixed; left: 12px; bottom: 12px; z-index: 5;
+        max-width: min(520px, calc(100vw - 24px));
+        padding: 10px 14px 11px;
+        pointer-events: none;
+      }
+      #caption h1 {
+        margin: 0 0 4px; font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+        color: #ffe9b0;
+      }
+      #caption p { margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(253, 246, 227, 0.88); }
+      #caption .hint { margin-top: 5px; font-size: 12px; color: #ffd97a; font-weight: 600; }
+
+      #controls {
+        position: fixed; right: 12px; top: 12px; z-index: 6;
+        display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+      }
+      #controls button {
+        min-height: 38px; min-width: 44px;
+        padding: 8px 14px;
+        font: 600 13px/1 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+        color: #fdf6e3; background: rgba(16, 12, 4, 0.62);
+        border: 1px solid rgba(255, 226, 160, 0.35); border-radius: 999px;
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        cursor: pointer;
+      }
+      #controls button:hover { background: rgba(58, 42, 10, 0.78); }
+      #controls button:focus-visible { outline: 2px solid #ffd97a; outline-offset: 2px; }
+      #controls button[aria-pressed="true"] { background: #8a5a12; border-color: #ffd97a; }
+
+      #errbox {
+        position: fixed; left: 12px; top: 12px; z-index: 20; display: none;
+        max-width: min(520px, calc(100vw - 24px));
+        padding: 10px 14px; border-radius: 10px;
+        background: #5c1408; color: #ffe9e0; font-size: 13px; line-height: 1.45;
+        border: 1px solid #ff9a7a; white-space: pre-wrap;
+      }
+      #fallback {
+        position: fixed; inset: 0; z-index: 4; display: none;
+        align-items: center; justify-content: center; text-align: center;
+        padding: 24px; color: #fdf6e3; background: #2a1e08; font-size: 15px; line-height: 1.6;
+      }
+      @media (max-width: 560px) {
+        #caption h1 { font-size: 13.5px; }
+        #caption p { font-size: 11.5px; }
+      }
+    </style>
+  </head>
+  <body><style>#caption,#controls,.plate{display:none!important}</style><script>window.__MASK=function(x,z){return z>-1.7&&z<0.5&&x>-5.6&&x<11.8;}</script>
+    <canvas id="scene" aria-label="Interactive 3D wheatbelt meadow scene"></canvas>
+
+    <div id="errbox" role="alert"></div>
+    <div id="fallback"><p>This scene needs WebGL to run.<br />Please try a browser with WebGL enabled.</p></div>
+
+    <div id="controls">
+      <button id="tourBtn" type="button" aria-pressed="false">Pause tour</button>
+      <button id="waveBtn" type="button">Wave hello</button>
+    </div>
+
+    <div id="caption" class="plate">
+      <h1>Wheatbelt Meadow — Three.js Showcase</h1>
+      <p>Dense tufted golden grass (68k narrow blades, varied heights with drooping seed-head stalks, kept low around the hero) with gust-wave wind &middot; wild bushes &amp; creepers at boulder bases, tree bases, path and pond edges &middot; procedural heightfield terrain with a dirt path &middot; varied gum trees — lush green, dry golden and bare branch skeletons — with full leafy canopies &middot; big weathered boulders &middot; Gerstner-wave pond with sun glint &amp; shore foam &middot; one sun driving sky, light, shadows &amp; fog &middot; drifting clouds &amp; birds.</p>
+      <p class="hint" id="hint">Camera is on a slow cinematic tour — drag to take over, scroll or pinch to zoom.</p>
+    </div>
+
+    <script src="lib/three.min.js"></script>
+    <script>
+    // Deferred one tick so the page itself loads instantly; the (heavier)
+    // procedural world-build then runs without blocking first paint.
+    function startShowcase() {
+      "use strict";
+      var errbox = document.getElementById("errbox");
+      window.addEventListener("error", function (e) {
+        errbox.style.display = "block";
+        errbox.textContent = "Something went wrong in the scene:\n" + (e.message || e.type);
+      });
+      if (!window.THREE) {
+        document.getElementById("fallback").style.display = "flex";
+        return;
+      }
+
+      /* ============================================================
+         0. Small utilities — deterministic noise so the world is
+         the same on every load.
+         ============================================================ */
+      function fract(x) { return x - Math.floor(x); }
+      function hash2(x, z) { return fract(Math.sin(x * 127.1 + z * 311.7) * 43758.5453123); }
+      function smoothstep(a, b, x) {
+        var t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+      // Value noise with smooth interpolation, then fBm.
+      function vnoise(x, z) {
+        var xi = Math.floor(x), zi = Math.floor(z);
+        var xf = x - xi, zf = z - zi;
+        var u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+        var a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+        return lerp(lerp(a, b, u), lerp(c, d, u), v) * 2 - 1;
+      }
+      function fbm(x, z, oct) {
+        var s = 0, amp = 0.5, f = 1;
+        for (var i = 0; i < oct; i++) { s += amp * vnoise(x * f, z * f); amp *= 0.5; f *= 2.03; }
+        return s;
+      }
+      // Seeded RNG for placement (mulberry32).
+      var seed = 1234567;
+      function rand() {
+        seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+        var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      /* ============================================================
+         1. World layout — ONE heightAt(x,z) places everything.
+         Path: a gentle S-curve. Pond: a depression to the east.
+         ============================================================ */
+      var POND = { x: 19, z: -9, r: 10.5 };
+      var WATER_Y = -0.35;
+      function pathX(z) { return Math.sin(z * 0.045) * 7 + Math.sin(z * 0.0135) * 4; }
+      function pathDist(x, z) { return Math.abs(x - pathX(z)); }
+
+      function baseHeight(x, z) {
+        var r = Math.sqrt(x * x + z * z);
+        var h = fbm(x * 0.028 + 10, z * 0.028 + 3, 4) * 3.4;      // rolling hills
+        h += fbm(x * 0.11, z * 0.11, 3) * 0.55;                    // detail
+        h += smoothstep(34, 62, r) * 4.5 * (0.6 + 0.4 * fbm(x * 0.02, z * 0.02, 2)); // rim hills
+        h -= Math.exp(-Math.pow(x + 14, 2) / 260) * 1.1;           // shallow valley west
+        // Pond bowl: pull the centre down to a fixed depth.
+        var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+        h = lerp(-1.05, h, smoothstep(4.5, 12.5, pd));
+        return h;
+      }
+      function heightAt(x, z) {
+        var h = baseHeight(x, z);
+        // Flatten gently onto the path so the track sits on the ground.
+        var pd = pathDist(x, z);
+        if (pd < 4.5) {
+          var ph = baseHeight(pathX(z), z);
+          h = lerp(ph, h, smoothstep(1.4, 4.5, pd));
+        }
+        return h;
+      }
+      function slopeAt(x, z) {
+        var e = 0.6;
+        var dx = heightAt(x + e, z) - heightAt(x - e, z);
+        var dz = heightAt(x, z + e) - heightAt(x, z - e);
+        return Math.sqrt(dx * dx + dz * dz) / (2 * e);
+      }
+      // Slope of the raw hills (no path flattening) — used for placement,
+      // so the path's flattened terrace doesn't read as a "cliff" and
+      // strip a wide grass-free corridor around the track.
+      function baseSlopeAt(x, z) {
+        var e = 0.6;
+        var dx = baseHeight(x + e, z) - baseHeight(x - e, z);
+        var dz = baseHeight(x, z + e) - baseHeight(x, z - e);
+        return Math.sqrt(dx * dx + dz * dz) / (2 * e);
+      }
+
+      /* ============================================================
+         2. Renderer, scene, ONE sun driving sky/light/fog/shadow.
+         ============================================================ */
+      var canvas = document.getElementById("scene");
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
+      } catch (err) {
+        document.getElementById("fallback").style.display = "flex";
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      var scene = new THREE.Scene();
+      var HORIZON = new THREE.Color(0xf2d9a4);          // warm haze at the horizon
+      scene.fog = new THREE.Fog(HORIZON.getHex(), 55, 165);
+
+      var camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 600);
+      camera.position.set(26, 14, 30);
+
+      // The single sun: direction shared by sky shader, light and grass.
+      var SUN_DIR = new THREE.Vector3(-0.52, 0.34, -0.42).normalize();
+      var SUN_COLOR = new THREE.Color(0xffd9a3);
+      var sun = new THREE.DirectionalLight(SUN_COLOR.getHex(), 1.55);
+      sun.position.copy(SUN_DIR).multiplyScalar(70);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -48; sun.shadow.camera.right = 48;
+      sun.shadow.camera.top = 48; sun.shadow.camera.bottom = -48;
+      sun.shadow.camera.near = 10; sun.shadow.camera.far = 180;
+      sun.shadow.bias = -0.0006;
+      scene.add(sun);
+      scene.add(sun.target);
+      var hemi = new THREE.HemisphereLight(0xbdd8ec, 0x8a6f43, 0.55); // cool sky fill, warm ground bounce
+      scene.add(hemi);
+
+      var uTime = { value: 0 };
+      var grassCtl = null;   // {geo, full} — set by buildGrass for the perf scaler
+
+      /* ---------- Sky dome: gradient + sun glow from SUN_DIR ---------- */
+      var skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: {
+          uSunDir: { value: SUN_DIR },
+          uHorizon: { value: HORIZON },
+          uZenith: { value: new THREE.Color(0x6ea8d8) },
+          uSunColor: { value: SUN_COLOR }
+        },
+        vertexShader: [
+          "varying vec3 vDir;",
+          "void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }"
+        ].join("\n"),
+        fragmentShader: [
+          "uniform vec3 uSunDir; uniform vec3 uHorizon; uniform vec3 uZenith; uniform vec3 uSunColor;",
+          "varying vec3 vDir;",
+          "void main(){",
+          "  float h = clamp(vDir.y, -0.05, 1.0);",
+          "  vec3 col = mix(uHorizon, uZenith, pow(max(h,0.0), 0.55));",
+          "  float s = max(dot(normalize(vDir), uSunDir), 0.0);",
+          "  col += uSunColor * (pow(s, 220.0) * 1.1 + pow(s, 10.0) * 0.28);", // disc + warm halo
+          "  gl_FragColor = vec4(col, 1.0);",
+          "}"
+        ].join("\n")
+      });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), skyMat));
+
+      /* ---------- Canvas texture helpers (all art is procedural) ---------- */
+      function makeCanvas(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+      // Soft round blob — contact shadows and cloud puffs.
+      function blobTexture(inner, outer) {
+        var c = makeCanvas(128, 128), g = c.getContext("2d");
+        var gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        gr.addColorStop(0, inner); gr.addColorStop(1, outer);
+        g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+        var t = new THREE.CanvasTexture(c); return t;
+      }
+      var shadowTex = blobTexture("rgba(20,12,2,0.55)", "rgba(20,12,2,0)");
+      function contactShadow(x, z, scale, opacity) {
+        var m = new THREE.Mesh(
+          new THREE.PlaneGeometry(scale, scale),
+          new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: opacity, depthWrite: false })
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, heightAt(x, z) + 0.04, z);
+        m.renderOrder = 1;
+        scene.add(m); return m;
+      }
+
+      // Gum-tree bark: smooth cream bark with peeling patches and streaks.
+      function barkTexture() {
+        var c = makeCanvas(256, 256), g = c.getContext("2d");
+        g.fillStyle = "#d9c6a8"; g.fillRect(0, 0, 256, 256);
+        for (var i = 0; i < 46; i++) {                       // patchy old bark
+          g.fillStyle = ["#b99f78", "#a5875f", "#c9b18c", "#8f7350"][i % 4];
+          g.globalAlpha = 0.25 + rand() * 0.3;
+          var w = 12 + rand() * 42, h = 26 + rand() * 90;
+          g.beginPath(); g.ellipse(rand() * 256, rand() * 256, w / 2, h / 2, rand() * 0.6 - 0.3, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 0.35; g.strokeStyle = "#7d6242";     // vertical streaks
+        for (var j = 0; j < 26; j++) {
+          g.lineWidth = 1 + rand() * 2.4; g.beginPath();
+          var x = rand() * 256; g.moveTo(x, rand() * 60);
+          g.bezierCurveTo(x + 6, 90, x - 6, 170, x + 3, 256); g.stroke();
+        }
+        g.globalAlpha = 1;
+        var t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+
+      // Eucalyptus leaf: long, slightly curved, blue-green — painted, not downloaded.
+      function leafTexture() {
+        var c = makeCanvas(128, 128), g = c.getContext("2d");
+        g.clearRect(0, 0, 128, 128);
+        g.translate(64, 64); g.rotate(0.5);
+        var grad = g.createLinearGradient(0, -52, 0, 52);
+        grad.addColorStop(0, "#7d9070"); grad.addColorStop(0.5, "#5f7355"); grad.addColorStop(1, "#4c6046");
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(0, -54);
+        g.bezierCurveTo(17, -26, 15, 22, 0, 54);
+        g.bezierCurveTo(-15, 22, -17, -26, 0, -54);
+        g.fill();
+        g.strokeStyle = "rgba(230,238,200,0.55)"; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(0, -50); g.quadraticCurveTo(3, 0, 0, 50); g.stroke();
+        g.strokeStyle = "rgba(230,238,200,0.22)"; g.lineWidth = 1;
+        for (var i = -3; i <= 3; i++) {
+          if (!i) continue;
+          g.beginPath(); g.moveTo(0, i * 13); g.quadraticCurveTo(i * 2, i * 13 + 6, Math.sign(i) * -9, i * 13 + 12); g.stroke();
+        }
+        var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+
+      // Puffy cloud sprite.
+      function cloudTexture() {
+        var c = makeCanvas(256, 128), g = c.getContext("2d");
+        for (var i = 0; i < 22; i++) {
+          var x = 40 + rand() * 176, y = 52 + rand() * 30, r = 16 + rand() * 30;
+          var gr = g.createRadialGradient(x, y, 2, x, y, r);
+          gr.addColorStop(0, "rgba(255,252,246,0.55)");
+          gr.addColorStop(0.7, "rgba(255,250,238,0.28)");
+          gr.addColorStop(1, "rgba(255,250,238,0)");
+          g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        }
+        var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+        return t;
+      }
+
+      /* ============================================================
+         3. Terrain — heightfield mesh, colour by height/slope/noise,
+         dirt path and sandy pond shore baked into vertex colours.
+         ============================================================ */
+      (function buildTerrain() {
+        var SIZE = 130, SEG = 150;
+        var geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+        geo.rotateX(-Math.PI / 2);
+        var pos = geo.attributes.position;
+        var colors = new Float32Array(pos.count * 3);
+        var cGrass = new THREE.Color(0xbd9a58);   // dry golden ground cover
+        var cGrass2 = new THREE.Color(0xd9b96e);
+        var cDirt = new THREE.Color(0x8a6844);
+        var cRock = new THREE.Color(0x7b746a);
+        var cSand = new THREE.Color(0xd8bd8a);
+        var tmp = new THREE.Color();
+        for (var i = 0; i < pos.count; i++) {
+          var x = pos.getX(i), z = pos.getZ(i);
+          var h = heightAt(x, z);
+          pos.setY(i, h);
+          var sl = slopeAt(x, z);
+          var n = fbm(x * 0.16, z * 0.16, 3) * 0.5 + 0.5;
+          tmp.copy(cGrass).lerp(cGrass2, n);
+          tmp.lerp(cDirt, smoothstep(0.9, 1.55, sl));           // dirt only on real slopes
+          tmp.lerp(cRock, smoothstep(1.5, 2.2, sl));            // rock on the steep
+          tmp.lerp(cDirt, smoothstep(2.6, 1.5, pathDist(x, z)) * 0.92); // the track
+          var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+          tmp.lerp(cSand, smoothstep(12.6, 10.6, pd) * smoothstep(-0.9, -0.1, h) * 0.9); // shore ring
+          if (h < WATER_Y + 0.05) tmp.lerp(new THREE.Color(0x6f6248), 0.45);           // pond bed
+          colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+        var mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      })();
+
+      /* ============================================================
+         4. Golden grass — instanced tapered blades (three-stylized
+         pattern): root→tip gradient, per-blade hue jitter, coverage
+         mask keeps blades off the path and out of the pond, wind =
+         slow travelling gust waves + flutter, bend ∝ height².
+         Light is synced to the same sun direction as the scene.
+         ============================================================ */
+      var GRASS_COUNT = 68000;
+      (function buildGrass() {
+        // Narrow, short blades — the hero is ~1.8 m tall and must stand
+        // clearly ABOVE the grass in every view. Real wheatbelt grass is
+        // not a uniform carpet: it grows in TUFTS with gaps between,
+        // heights vary widely inside a tuft (short basal leaves, medium
+        // blades, a minority of taller flowering stalks with drooping
+        // seed heads), and colour mixes golden / tan / pale dead blades
+        // with a few greener ones. All of that is modelled below.
+        var blade = new THREE.PlaneGeometry(0.085, 0.80, 1, 4);
+        blade.translate(0, 0.40, 0);
+        var geo = new THREE.InstancedBufferGeometry();
+        geo.index = blade.index;
+        geo.attributes.position = blade.attributes.position;
+        geo.attributes.uv = blade.attributes.uv;
+
+        var offsets = new Float32Array(GRASS_COUNT * 3);
+        var scales = new Float32Array(GRASS_COUNT);
+        var rots = new Float32Array(GRASS_COUNT);
+        var jitters = new Float32Array(GRASS_COUNT);
+        var phases = new Float32Array(GRASS_COUNT);
+        var widths = new Float32Array(GRASS_COUNT);
+        var leans = new Float32Array(GRASS_COUNT);
+        var HERO_GX = pathX(4) + 3.1, HERO_GZ = 4;   // hero's spot (same as buildHero)
+        var placed = 0, guard = 0;
+        var tuftX = 0, tuftZ = 0, tuftLeft = 0;
+        while (placed < GRASS_COUNT && guard++ < GRASS_COUNT * 40) {
+          // Tufted placement: pick a clump centre, then grow 3–7 blades
+          // jittered around it — clumps with small gaps between, like
+          // real dry grassland, not a uniform carpet.
+          if (tuftLeft <= 0) {
+            var a = rand() * Math.PI * 2;
+            var r = rand() < 0.82 ? Math.sqrt(rand()) * 30 : 30 + Math.sqrt(rand()) * 30;
+            tuftX = Math.cos(a) * r; tuftZ = Math.sin(a) * r;
+            tuftLeft = 3 + Math.floor(rand() * 5);
+          }
+          tuftLeft--;
+          var x = tuftX + (rand() * 2 - 1) * 0.62, z = tuftZ + (rand() * 2 - 1) * 0.62;
+          if (pathDist(x, z) < 1.7) continue;                                   // coverage mask: path
+          var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+          if (pd < POND.r + 0.6) continue;                                      // coverage mask: pond + shore
+          if (baseSlopeAt(x, z) > 1.6) continue;                                // not on cliffs
+          var hd = Math.sqrt((x - HERO_GX) * (x - HERO_GX) + (z - HERO_GZ) * (z - HERO_GZ));
+          if (hd < 2.3) continue; if (window.__MASK && window.__MASK(x,z)) continue;                                               // coverage mask: hero clearing
+          var h = heightAt(x, z);
+          // (No global low-ground rejection: dry valleys sit below pond
+          //  level elsewhere on the map and still grow grass. Only the
+          //  pond bowl itself is masked, by distance above.)
+          var density = hd < 5.5 ? 0.30 : 1.0; // sparse ring around the hero, full coverage beyond
+          if (rand() > density) continue;
+          offsets[placed * 3] = x; offsets[placed * 3 + 1] = h - 0.03; offsets[placed * 3 + 2] = z;
+          // Height profile by distance from the hero: ~0.3 m in his ring,
+          // rising into the far meadow — always well below his waist.
+          var hMul = hd < 5.5 ? 0.5 : (hd < 13 ? lerp(0.72, 1.05, (hd - 5.5) / 7.5) : 1.15);
+          // Per-blade variation: most blades short–medium (pow curve keeps
+          // the median low); ~12% are taller, thinner flowering stalks —
+          // never inside the hero's ring.
+          var stalk = hd >= 8 && rand() < 0.12;
+          var baseS = stalk ? 0.95 + rand() * 0.3 : 0.45 + Math.pow(rand(), 1.6) * 0.75;
+          scales[placed] = baseS * hMul;
+          widths[placed] = stalk ? 0.5 + rand() * 0.3 : 0.65 + rand() * 0.65;   // narrow; some heat-rolled thinner still
+          leans[placed] = stalk ? 0.5 + rand() * 0.4 : rand() * 0.22;            // stalks droop under their seed heads; a few blades arch
+          rots[placed] = rand() * Math.PI;
+          jitters[placed] = rand();
+          phases[placed] = rand() * Math.PI * 2;
+          placed++;
+        }
+        geo.instanceCount = placed;
+        grassCtl = { geo: geo, full: placed };
+        geo.setAttribute("offset", new THREE.InstancedBufferAttribute(offsets, 3));
+        geo.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 1));
+        geo.setAttribute("aRot", new THREE.InstancedBufferAttribute(rots, 1));
+        geo.setAttribute("aJitter", new THREE.InstancedBufferAttribute(jitters, 1));
+        geo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phases, 1));
+        geo.setAttribute("aW", new THREE.InstancedBufferAttribute(widths, 1));
+        geo.setAttribute("aLean", new THREE.InstancedBufferAttribute(leans, 1));
+
+        var mat = new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          uniforms: {
+            uTime: uTime,
+            uSunDir: { value: SUN_DIR },
+            uRoot: { value: new THREE.Color(0x77572a) },
+            uTip: { value: new THREE.Color(0xecca7d) },
+            uTipDry: { value: new THREE.Color(0xd99b3f) },
+            uTipPale: { value: new THREE.Color(0xe8dcbc) },
+            uTipGreen: { value: new THREE.Color(0x93a052) },
+            uFogColor: { value: HORIZON },
+            uFogNear: { value: 55 }, uFogFar: { value: 165 }
+          },
+          vertexShader: [
+            "attribute vec3 offset; attribute float aScale; attribute float aRot; attribute float aJitter; attribute float aPhase; attribute float aW; attribute float aLean;",
+            "uniform float uTime;",
+            "varying float vY; varying float vJitter; varying float vGust; varying float vFogDepth; varying float vStalk;",
+            "void main(){",
+            "  vY = uv.y; vJitter = aJitter; vStalk = step(0.45, aLean);",
+            "  vec3 p = position;",
+            "  p.x *= (1.0 - uv.y * 0.88) * aW;",                  // taper to a point, per-blade width
+            "  p.y *= aScale;",
+            "  float c = cos(aRot), s = sin(aRot);",
+            "  p = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);",
+            "  vec3 world = offset + p;",
+            // Wind: a big slow gust wave travelling across the field + small flutter.
+            "  float gust = sin(dot(offset.xz, vec2(0.10, 0.065)) - uTime * 1.15 + sin(offset.x * 0.02 + uTime * 0.23) * 1.4);",
+            "  gust = pow(gust * 0.5 + 0.5, 1.6);",
+            "  vGust = gust;",
+            "  float flutter = sin(uTime * 2.7 + aPhase + offset.x * 0.6 + offset.z * 0.4) * 0.045;",
+            "  float bendAmt = 0.10 + gust * 0.5 + flutter;",
+            "  float bendF = uv.y * uv.y;",                        // bend ∝ height²
+            "  world.x += bendAmt * bendF * 0.82 * aScale;",
+            "  world.z += bendAmt * bendF * 0.38 * aScale;",
+            "  world.y -= bendAmt * bendF * 0.22 * aScale;",
+            // Static lean/droop: seed-head stalks bow over, some blades arch.
+            "  world.x += aLean * bendF * 0.5;",
+            "  world.z += aLean * bendF * 0.2;",
+            "  world.y -= aLean * bendF * 0.34 * aScale;",
+            "  vec4 mv = modelViewMatrix * vec4(world, 1.0);",
+            "  vFogDepth = -mv.z;",
+            "  gl_Position = projectionMatrix * mv;",
+            "}"
+          ].join("\n"),
+          fragmentShader: [
+            "uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uTipDry; uniform vec3 uTipPale; uniform vec3 uTipGreen; uniform vec3 uSunDir;",
+            "uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;",
+            "varying float vY; varying float vJitter; varying float vGust; varying float vFogDepth; varying float vStalk;",
+            "void main(){",
+            // Colour mix like real dry grassland: mostly golden→tan, some
+            // pale dead blades, a few greener ones, stalks pale & feathery.
+            "  vec3 tip = mix(uTip, uTipDry, clamp(vJitter * 1.7, 0.0, 1.0));",
+            "  tip = mix(tip, uTipPale, smoothstep(0.84, 0.95, vJitter));",
+            "  tip = mix(tip, uTipGreen, smoothstep(0.12, 0.03, vJitter));",
+            "  tip = mix(tip, uTipPale, vStalk * smoothstep(0.72, 1.0, vY) * 0.75);",
+            "  vec3 col = mix(uRoot, tip, pow(vY, 1.25));",       // root → tip gradient
+            "  col *= 0.82 + vGust * 0.38;",                       // gusts read as light sweeping the field
+            "  col *= 0.9 + vJitter * 0.2;",
+            "  float f = smoothstep(uFogNear, uFogFar, vFogDepth);",
+            "  col = mix(col, uFogColor, f);",
+            "  gl_FragColor = vec4(col, 1.0);",
+            "}"
+          ].join("\n")
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+      })();
+
+      /* ---------- Scattered rocks & dry bushes for ground detail ---------- */
+      (function scatterProps() {
+        var rockMat = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.95, flatShading: true });
+        var bushMat = new THREE.MeshStandardMaterial({ color: 0x8f7434, roughness: 1, flatShading: true });
+        var rockGeo = new THREE.DodecahedronGeometry(0.5, 0);
+        var bushGeo = new THREE.IcosahedronGeometry(0.55, 0);
+        for (var i = 0; i < 26; i++) {
+          var a = rand() * Math.PI * 2, r = 6 + Math.sqrt(rand()) * 46;
+          var x = Math.cos(a) * r, z = Math.sin(a) * r;
+          if (pathDist(x, z) < 2.4) continue;
+          var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+          var isRock = rand() > 0.45;
+          var m = new THREE.Mesh(isRock ? rockGeo : bushGeo, isRock ? rockMat : bushMat);
+          var s = 0.4 + rand() * (isRock ? 1.1 : 0.8);
+          m.scale.set(s * (0.8 + rand() * 0.5), s * 0.62, s * (0.8 + rand() * 0.5));
+          m.position.set(x, heightAt(x, z) + s * 0.18, z);
+          m.rotation.y = rand() * Math.PI * 2;
+          m.castShadow = true; m.receiveShadow = true;
+          scene.add(m);
+          if (pd < POND.r + 3) continue;
+          contactShadow(x, z, s * 3.2, 0.35);
+        }
+      })();
+
+      /* ---------- Big boulders — weathered chattan-type rocks,
+         partly sunk into the ground, scattered for weight. Kept
+         clear of the path, the pond shore and the hero's spot;
+         the meadow grass already grows right up to their bases. ---------- */
+      var boulderSpots = [];   // shared with buildWildPlants below
+      (function buildBoulders() {
+        var baseGeo = new THREE.IcosahedronGeometry(1, 1);
+        var placedB = [];
+        var tries = 0;
+        while (placedB.length < 9 && tries++ < 500) {
+          var a = rand() * Math.PI * 2, r = 11 + Math.sqrt(rand()) * 36;
+          var x = Math.cos(a) * r, z = Math.sin(a) * r;
+          if (pathDist(x, z) < 5.0) continue;                                    // clear of the track
+          var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+          if (pd < POND.r + 5.0) continue;                                       // clear of the pond edge
+          if (Math.sqrt((x - heroX()) * (x - heroX()) + (z - 4) * (z - 4)) < 6) continue;
+          var clash = false;
+          for (var pi = 0; pi < placedB.length; pi++) {
+            var dx = placedB[pi].x - x, dz = placedB[pi].z - z;
+            if (dx * dx + dz * dz < 110) { clash = true; break; }
+          }
+          if (clash) continue;
+          placedB.push({ x: x, z: z });
+          boulderSpots.push({ x: x, z: z, s: 2.3 });
+          // Irregular weathered shape: jitter each vertex by a hash of its
+          // own position so duplicated corners move together and stay welded.
+          var g = baseGeo.clone();
+          var p = g.attributes.position;
+          for (var vi = 0; vi < p.count; vi++) {
+            var vx = p.getX(vi), vy = p.getY(vi), vz = p.getZ(vi);
+            var j = 0.82 + hash2(Math.round(vx * 50) + Math.round(vz * 31), Math.round(vy * 50) - Math.round(vx * 17)) * 0.42;
+            p.setXYZ(vi, vx * j, vy * j * 0.78, vz * j);                        // squashed vertically — a settled slab, not a ball
+          }
+          g.computeVertexNormals();
+          var shade = 0.9 + rand() * 0.25;
+          var mat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(0x8d8478).multiplyScalar(shade),
+            roughness: 0.98, metalness: 0, flatShading: true
+          });
+          var m = new THREE.Mesh(g, mat);
+          var s = 2.3 + rand() * 2.3;                                            // 2.3–4.6 m chattan-type boulders — properly big
+          m.scale.set(s * (0.95 + rand() * 0.5), s, s * (0.95 + rand() * 0.5));
+          m.position.set(x, heightAt(x, z) + s * 0.16, z);                       // sunk ~a third into the ground
+          m.rotation.y = rand() * Math.PI * 2;
+          m.rotation.z = (rand() - 0.5) * 0.14;
+          m.castShadow = true; m.receiveShadow = true;
+          scene.add(m);
+          contactShadow(x, z, s * 5.2, 0.45);
+        }
+        function heroX() { return pathX(4) + 3.1; }
+      })();
+
+      /* ============================================================
+         5. Gum trees — recursive branching grown from first
+         principles (EZ-Tree pattern): taper, gnarliness (twist),
+         upward growth force, full dense canopy. Leaves are two
+         crossed quads with the painted leaf texture, instanced
+         once for every tree, swaying in the vertex shader.
+         ============================================================ */
+      var leafXforms = [];   // {pos, rotY, scale}
+      function mergeGeoms(list) {
+        var total = 0, i, g;
+        for (i = 0; i < list.length; i++) total += list[i].attributes.position.count;
+        var pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+        var off = 0;
+        for (i = 0; i < list.length; i++) {
+          g = list[i];
+          pos.set(g.attributes.position.array, off * 3);
+          nor.set(g.attributes.normal.array, off * 3);
+          if (g.attributes.uv) uv.set(g.attributes.uv.array, off * 2);
+          off += g.attributes.position.count;
+        }
+        var out = new THREE.BufferGeometry();
+        out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+        out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        return out;
+      }
+      function growTree(origin, treeScale, lean, opts) {
+        opts = opts || {};
+        var leafMul = opts.leafMul != null ? opts.leafMul : 1;       // 0 = bare dry tree
+        var leafSize = opts.leafSize || 1;
+        var spread = opts.spread || 1;                               // canopy width character
+        var gnarl = opts.gnarl || 1;                                 // dry/bare trees twist more
+        var geoms = [];
+        var up = new THREE.Vector3(lean.x, 1, lean.z).normalize();
+        function branch(o, dir, len, rad, depth) {
+          var end = o.clone().addScaledVector(dir, len);
+          var seg = new THREE.CylinderGeometry(rad * 0.62, rad, len, 7, 1);
+          seg.translate(0, len / 2, 0);
+          var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          seg.applyQuaternion(q); seg.translate(o.x, o.y, o.z);
+          geoms.push(seg.toNonIndexed());
+          if (depth >= 4 || rad < 0.035) {
+            // Canopy point: a big, full cluster of leaves here — wide spread
+            // and many large quads so the crown reads as a real leafy tree,
+            // never a bare bush stuck on top of a trunk.
+            var n = Math.round((depth >= 4 ? 16 : 10) * leafMul);
+            for (var k = 0; k < n; k++) {
+              leafXforms.push({
+                x: end.x + (rand() - 0.5) * 3.4 * spread, y: end.y + (rand() - 0.5) * 2.4, z: end.z + (rand() - 0.5) * 3.4 * spread,
+                rot: rand() * Math.PI * 2, tilt: (rand() - 0.5) * 1.1, s: (1.15 + rand() * 0.95) * leafSize * treeScale
+              });
+            }
+            return;
+          }
+          var kids = depth === 0 ? 3 : (rand() > 0.25 ? 3 : 2);
+          for (var i = 0; i < kids; i++) {
+            var nd = dir.clone();
+            nd.x += (rand() - 0.5) * 0.85 * gnarl;                // gnarliness — twist away
+            nd.z += (rand() - 0.5) * 0.85 * gnarl;
+            nd.y += 0.32 + rand() * 0.2;                         // growth force — reach for the sun
+            if (depth === 0) { nd.x *= 0.45; nd.z *= 0.45; nd.y += 0.35; } // trunk stays tall & straight
+            nd.normalize();
+            branch(end, nd, len * (0.68 + rand() * 0.14), rad * 0.58, depth + 1);
+          }
+          if (depth >= 2 && leafMul > 0) {                       // leaves all along the outer branches fill the crown's body
+            var m = Math.round(6 * leafMul);
+            for (var j = 0; j < m; j++) {
+              leafXforms.push({
+                x: end.x + (rand() - 0.5) * 2.4 * spread, y: end.y + (rand() - 0.5) * 1.6, z: end.z + (rand() - 0.5) * 2.4 * spread,
+                rot: rand() * Math.PI * 2, tilt: (rand() - 0.5), s: (1.05 + rand() * 0.8) * leafSize * treeScale
+              });
+            }
+          }
+        }
+        branch(origin, up, 3.4 * treeScale * (opts.trunkMul || 1), 0.34 * treeScale, 0);
+        return mergeGeoms(geoms);
+      }
+
+      var barkMat = new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 0.82, metalness: 0 });
+      // Dry/bare trees get a greyer, weathered bark so they read dead from a distance.
+      var dryBarkMat = new THREE.MeshStandardMaterial({ map: barkTexture(), color: 0xa89880, roughness: 0.97, metalness: 0 });
+      var worldLeaves = [];   // branch-tip leaves, transformed into world space
+      // Every tree is a wheatbelt gum — same species, different individuals:
+      // lush green / mid / dry golden crowns vary in density, size and spread,
+      // and two are bare dry branch skeletons. Tint multiplies the painted
+      // leaf texture per instance (white = the texture's own green).
+      var treeSpots = [
+        { x: -17, z: -21, s: 1.25, leafMul: 1.7, leafSize: 1.2, spread: 1.3, gnarl: 0.9, trunkMul: 1.05, tint: [0.55, 0.95, 0.45] },  // lush deep green
+        { x: -22, z: -13, s: 1.0, leafMul: 0.8, leafSize: 1.0, spread: 1.0, gnarl: 1.2, trunkMul: 0.95, tint: [1.0, 0.58, 0.14] },   // dry golden-brown
+        { x: -12, z: -28, s: 1.4, leafMul: 1.8, leafSize: 1.25, spread: 1.35, gnarl: 0.85, trunkMul: 1.1, tint: [0.58, 0.98, 0.48] },  // biggest lush
+        { x: 15, z: 17, s: 1.1, leafMul: 1.35, leafSize: 1.1, spread: 1.15, gnarl: 1.0, trunkMul: 1.0, tint: [0.85, 1.0, 0.72] },       // mid natural
+        { x: 22, z: 11, s: 0.9, leafMul: 0, leafSize: 1, spread: 1.0, gnarl: 1.45, trunkMul: 0.9, tint: [1, 1, 1], bare: true },      // bare dry branches
+        { x: -25, z: 17, s: 1.3, leafMul: 1.55, leafSize: 1.15, spread: 1.25, gnarl: 0.95, trunkMul: 1.08, tint: [0.68, 0.99, 0.55] }, // lush
+        { x: 30, z: -26, s: 1.05, leafMul: 0.85, leafSize: 1.02, spread: 1.02, gnarl: 1.25, trunkMul: 0.97, tint: [1.0, 0.66, 0.20] }, // dry golden
+        { x: 6, z: 29, s: 0.95, leafMul: 1.65, leafSize: 1.15, spread: 1.2, gnarl: 0.9, trunkMul: 0.92, tint: [0.60, 0.97, 0.50] },  // lush, shorter trunk
+        { x: -30, z: -2, s: 1.15, leafMul: 0, leafSize: 1, spread: 1.05, gnarl: 1.5, trunkMul: 1.02, tint: [1, 1, 1], bare: true },    // bare dry branches
+        { x: -6, z: -17, s: 1.05, leafMul: 1.5, leafSize: 1.12, spread: 1.2, gnarl: 0.92, trunkMul: 0.98, tint: [0.72, 1.0, 0.60] },  // extra lush mid-ground
+        { x: 27, z: 22, s: 1.18, leafMul: 0.7, leafSize: 0.98, spread: 1.0, gnarl: 1.3, trunkMul: 1.0, tint: [1.0, 0.62, 0.18] },      // extra dry-type
+        { x: 34, z: 2, s: 1.0, leafMul: 0, leafSize: 1, spread: 1.0, gnarl: 1.55, trunkMul: 0.95, tint: [1, 1, 1], bare: true }       // third bare skeleton, east edge
+      ];
+      treeSpots.forEach(function (t) {
+        var y = heightAt(t.x, t.z);
+        var lean = { x: (rand() - 0.5) * 0.14, z: (rand() - 0.5) * 0.14 };
+        var leafStart = leafXforms.length;
+        var geo = growTree(new THREE.Vector3(0, 0, 0), t.s, lean, t);
+        var m = new THREE.Mesh(geo, t.bare ? dryBarkMat : barkMat);
+        m.position.set(t.x, y - 0.15, t.z);
+        var rotY = rand() * Math.PI * 2;
+        m.rotation.y = rotY;
+        m.castShadow = true; m.receiveShadow = true;
+        scene.add(m);
+        contactShadow(t.x, t.z, 4.6 * t.s, 0.4);
+        // The leaves growTree recorded sit exactly on this tree's branch
+        // tips (tree-local space) — rotate/translate them into the world
+        // so the canopy is physically attached to the branches.
+        var cr = Math.cos(rotY), sr = Math.sin(rotY);
+        for (var li = leafStart; li < leafXforms.length; li++) {
+          var L = leafXforms[li];
+          worldLeaves.push({
+            x: t.x + L.x * cr + L.z * sr,
+            y: (y - 0.15) + L.y,
+            z: t.z - L.x * sr + L.z * cr,
+            rot: L.rot, tilt: L.tilt, s: L.s, tint: t.tint
+          });
+        }
+      });
+
+      var leafUniforms = { uTime: uTime };
+      (function buildLeaves() {
+        // Crossed-quad leaf geometry: two perpendicular planes — larger
+        // quads so each cluster reads full and leafy at tour distance.
+        var p1 = new THREE.PlaneGeometry(1.6, 1.6); p1.translate(0, 0.15, 0);
+        var p2 = p1.clone(); p2.rotateY(Math.PI / 2);
+        var geo = mergeGeoms([p1.toNonIndexed(), p2.toNonIndexed()]);
+        var mat = new THREE.MeshLambertMaterial({
+          map: leafTexture(), alphaTest: 0.42, side: THREE.DoubleSide
+        });
+        mat.onBeforeCompile = function (sh) {
+          sh.uniforms.uTime = leafUniforms.uTime;
+          sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\n" +
+            "#ifdef USE_INSTANCING\n" +
+            "  float ph = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 2.3;\n" +
+            "  float sway = sin(uTime * 1.5 + ph) * 0.07 + cos(uTime * 1.1 + ph * 1.3) * 0.05;\n" +
+            "  transformed.x += sway * (position.y + 0.35);\n" +
+            "  transformed.z += sway * 0.7 * (position.y + 0.35);\n" +
+            "#endif"
+          );
+        };
+        // Leaves live exactly where the recursive growth put them: on the
+        // branch endpoints in each tree's upper crown.
+        var spots = worldLeaves;
+        var inst = new THREE.InstancedMesh(geo, mat, spots.length);
+        var dummy = new THREE.Object3D();
+        var tmpCol = new THREE.Color();
+        spots.forEach(function (L, i) {
+          dummy.position.set(L.x, L.y, L.z);
+          dummy.rotation.set(L.tilt, L.rot, 0);
+          dummy.scale.setScalar(L.s);
+          dummy.updateMatrix();
+          inst.setMatrixAt(i, dummy.matrix);
+          // Per-tree crown colour: lush green, mid, or dry golden.
+          var tn = L.tint || [1, 1, 1];
+          tmpCol.setRGB(tn[0], tn[1], tn[2]);
+          inst.setColorAt(i, tmpCol);
+        });
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+        // Leaves don't cast into the shadow map: with ~10k instances the
+        // extra shadow pass stalls software renderers, and the branch
+        // skeleton + contact blob already ground each tree's shadow.
+        inst.castShadow = false;
+        inst.frustumCulled = false;
+        scene.add(inst);
+      })();
+
+      /* ---------- Wild plants — low irregular bushes and ground
+         creepers tucked where wild plants actually gather: at boulder
+         bases, tree bases, path edges and the pond edge. Irregular
+         jittered shapes, mixed olive/dry greens, never in rows, and
+         never inside the hero's clearing. ---------- */
+      (function buildWildPlants() {
+        var HERO_WX = pathX(4) + 3.1, HERO_WZ = 4;
+        var bushCols = [0x66713a, 0x7d8440, 0x8f7434, 0x59682f];
+        var creepCols = [0x5d7038, 0x6d7f3e, 0x4f6330];
+        function jitteredBlob(r, flat) {
+          var g = new THREE.IcosahedronGeometry(r, 0);
+          var p = g.attributes.position;
+          for (var i = 0; i < p.count; i++) {
+            var vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+            var j = 0.7 + hash2(Math.round(vx * 60) + Math.round(vz * 41), Math.round(vy * 60) - Math.round(vx * 23)) * 0.65;
+            p.setXYZ(i, vx * j, vy * j * flat, vz * j);
+          }
+          g.computeVertexNormals();
+          return g;
+        }
+        function bush(x, z) {
+          var grp = new THREE.Group();
+          var n = 3 + Math.floor(rand() * 3);
+          for (var i = 0; i < n; i++) {
+            var mat = new THREE.MeshStandardMaterial({ color: bushCols[Math.floor(rand() * bushCols.length)], roughness: 1, flatShading: true });
+            var m = new THREE.Mesh(jitteredBlob(0.42 + rand() * 0.3, 0.72), mat);
+            var ox = (rand() - 0.5) * 0.85, oz = (rand() - 0.5) * 0.85;
+            m.position.set(ox, heightAt(x + ox, z + oz) - heightAt(x, z) + 0.22 + rand() * 0.16, oz);
+            m.rotation.y = rand() * Math.PI * 2;
+            m.castShadow = true; m.receiveShadow = true;
+            grp.add(m);
+          }
+          grp.position.set(x, heightAt(x, z), z);
+          scene.add(grp);
+          contactShadow(x, z, 2.1, 0.32);
+        }
+        function creeper(x, z) {
+          // A creeping patch: several flat mottled blobs hugging the
+          // ground, spreading unevenly outward like a vine mat.
+          var n = 4 + Math.floor(rand() * 3);
+          for (var i = 0; i < n; i++) {
+            var mat = new THREE.MeshStandardMaterial({ color: creepCols[Math.floor(rand() * creepCols.length)], roughness: 1, flatShading: true });
+            var m = new THREE.Mesh(jitteredBlob(0.34 + rand() * 0.3, 0.16), mat);
+            var ox = (rand() - 0.5) * 1.7, oz = (rand() - 0.5) * 1.7;
+            m.position.set(x + ox, heightAt(x + ox, z + oz) + 0.05, z + oz);
+            m.rotation.y = rand() * Math.PI * 2;
+            m.receiveShadow = true;
+            scene.add(m);
+          }
+        }
+        function okSpot(x, z, minPath) {
+          if (pathDist(x, z) < minPath) return false;
+          var pd = Math.sqrt((x - POND.x) * (x - POND.x) + (z - POND.z) * (z - POND.z));
+          if (pd < POND.r + 0.4) return false;
+          var hd = Math.sqrt((x - HERO_WX) * (x - HERO_WX) + (z - HERO_WZ) * (z - HERO_WZ));
+          return hd > 4.2;
+        }
+        // Anchors: boulder bases and tree bases first.
+        boulderSpots.forEach(function (b) {
+          var a = rand() * Math.PI * 2, d = b.s * 0.95 + 0.5;
+          var x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
+          if (!okSpot(x, z, 2.0)) return;
+          if (rand() > 0.35) bush(x, z); else creeper(x, z);
+        });
+        treeSpots.forEach(function (t) {
+          if (rand() < 0.3) return;
+          var a = rand() * Math.PI * 2, d = 1.1 + rand() * 0.9;
+          var x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d;
+          if (!okSpot(x, z, 2.0)) return;
+          if (rand() > 0.4) creeper(x, z); else bush(x, z);
+        });
+        // Path edges: creepers spilling toward the track, a few bushes.
+        for (var pi = 0; pi < 7; pi++) {
+          var pz = -34 + rand() * 68, side = rand() > 0.5 ? 1 : -1;
+          var px = pathX(pz) + side * (2.1 + rand() * 1.3);
+          if (!okSpot(px, pz, 1.9)) continue;
+          if (pi % 3 === 2) bush(px, pz); else creeper(px, pz);
+        }
+        // Pond edge: lush creepers where the water keeps the soil damp.
+        for (var wi = 0; wi < 5; wi++) {
+          var wa = rand() * Math.PI * 2, wr = POND.r + 0.9 + rand() * 1.1;
+          var wx = POND.x + Math.cos(wa) * wr, wz = POND.z + Math.sin(wa) * wr;
+          if (!okSpot(wx, wz, 2.0)) continue;
+          creeper(wx, wz);
+        }
+        // A few strays deep in the meadow for wildness.
+        for (var si = 0; si < 6; si++) {
+          var sa = rand() * Math.PI * 2, sr = 9 + Math.sqrt(rand()) * 34;
+          var sx = Math.cos(sa) * sr, sz = Math.sin(sa) * sr;
+          if (!okSpot(sx, sz, 2.2)) continue;
+          if (rand() > 0.5) bush(sx, sz); else creeper(sx, sz);
+        }
+      })();
+
+      /* ============================================================
+         6. Pond — Gerstner-style waves move the surface and its
+         normals; sun glint, fresnel sky reflection, an animated
+         foam band at the shoreline, and drifting debris.
+         ============================================================ */
+      var debris = [];
+      (function buildPond() {
+        var geo = new THREE.PlaneGeometry(POND.r * 2 + 1.5, POND.r * 2 + 1.5, 72, 72);
+        geo.rotateX(-Math.PI / 2);
+        var mat = new THREE.ShaderMaterial({
+          transparent: true,
+          uniforms: {
+            uTime: uTime,
+            uSunDir: { value: SUN_DIR },
+            uDeep: { value: new THREE.Color(0x275e5c) },
+            uShallow: { value: new THREE.Color(0x6fae9d) },
+            uSky: { value: new THREE.Color(0x9cc4de) },
+            uSunColor: { value: SUN_COLOR },
+            uRadius: { value: POND.r }
+          },
+          vertexShader: [
+            "uniform float uTime;",
+            "varying vec3 vWorld; varying vec3 vNormalW; varying float vR;",
+            // Three Gerstner-lite waves: returns displaced y, accumulates normal tilt.
+            "vec3 wave(vec2 p, float t, inout vec3 n){",
+            "  float y = 0.0;",
+            "  vec2 d1 = normalize(vec2(1.0, 0.35)); float f1 = 1.15;",
+            "  vec2 d2 = normalize(vec2(-0.6, 1.0)); float f2 = 2.1;",
+            "  vec2 d3 = normalize(vec2(0.8, -0.8)); float f3 = 3.9;",
+            "  float ph;",
+            "  ph = dot(d1, p) * f1 + t * 1.25; y += sin(ph) * 0.055; n.xz -= d1 * cos(ph) * 0.055 * f1;",
+            "  ph = dot(d2, p) * f2 + t * 1.7;  y += sin(ph) * 0.035; n.xz -= d2 * cos(ph) * 0.035 * f2;",
+            "  ph = dot(d3, p) * f3 + t * 2.6;  y += sin(ph) * 0.018; n.xz -= d3 * cos(ph) * 0.018 * f3;",
+            "  return vec3(0.0, y, 0.0);",
+            "}",
+            "void main(){",
+            "  vec3 p = position;",
+            "  vec4 wp = modelMatrix * vec4(p, 1.0);",
+            "  vec3 n = vec3(0.0, 1.0, 0.0);",
+            "  vec3 disp = wave(wp.xz, uTime, n);",
+            "  wp.y += disp.y;",
+            "  vWorld = wp.xyz; vNormalW = normalize(n);",
+            "  vR = length(position.xz);",
+            "  gl_Position = projectionMatrix * viewMatrix * wp;",
+            "}"
+          ].join("\n"),
+          fragmentShader: [
+            "uniform float uTime; uniform vec3 uSunDir; uniform vec3 uDeep; uniform vec3 uShallow;",
+            "uniform vec3 uSky; uniform vec3 uSunColor; uniform float uRadius;",
+            "varying vec3 vWorld; varying vec3 vNormalW; varying float vR;",
+            "float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+            "float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);",
+            "  return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }",
+            "void main(){",
+            "  vec3 V = normalize(cameraPosition - vWorld);",
+            "  vec3 N = normalize(vNormalW);",
+            "  float fres = pow(1.0 - max(dot(V, N), 0.0), 2.4);",
+            "  vec3 col = mix(uDeep, uShallow, smoothstep(uRadius, uRadius * 0.25, vR));",
+            "  col = mix(col, uSky, 0.25 + fres * 0.55);",                    // reflective sky sheen
+            "  vec3 H = normalize(V + uSunDir);",
+            "  float spec = pow(max(dot(N, H), 0.0), 240.0) * 1.6 + pow(max(dot(N, H), 0.0), 36.0) * 0.25;",
+            "  col += uSunColor * spec;",                                     // sun glint
+            // Shoreline foam: noisy animated band right at the water's edge.
+            "  float foamN = vnoise(vWorld.xz * 2.6 + uTime * 0.35) * 0.6 + vnoise(vWorld.xz * 6.0 - uTime * 0.5) * 0.4;",
+            "  float band = smoothstep(0.55, 0.95, (vR / uRadius) + (foamN - 0.5) * 0.09);",
+            "  float foam = band * smoothstep(0.45, 0.75, foamN + sin(uTime * 1.4 + vR * 3.0) * 0.12);",
+            "  col = mix(col, vec3(0.97, 0.96, 0.9), foam * 0.85);",
+            "  float alpha = mix(0.93, 0.0, smoothstep(uRadius - 0.25, uRadius + 0.55, vR));",
+            "  gl_FragColor = vec4(col, alpha);",
+            "}"
+          ].join("\n")
+        });
+        var m = new THREE.Mesh(geo, mat);
+        m.position.set(POND.x, WATER_Y, POND.z);
+        m.renderOrder = 2;
+        scene.add(m);
+
+        // Drifting debris: fallen leaves riding slow circles on the surface.
+        var dGeo = new THREE.PlaneGeometry(0.34, 0.22);
+        var dMat = new THREE.MeshLambertMaterial({ color: 0x9a7b3a, side: THREE.DoubleSide });
+        for (var i = 0; i < 7; i++) {
+          var d = new THREE.Mesh(dGeo, dMat);
+          d.rotation.x = -Math.PI / 2;
+          var rec = { mesh: d, ang: rand() * Math.PI * 2, rad: 1.5 + rand() * (POND.r - 3), speed: 0.05 + rand() * 0.09, bob: rand() * Math.PI * 2 };
+          debris.push(rec); scene.add(d);
+        }
+      })();
+
+      /* ---------- Layered drifting clouds ---------- */
+      var clouds = [];
+      (function buildClouds() {
+        var tex = cloudTexture();
+        for (var i = 0; i < 14; i++) {
+          var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.5 + rand() * 0.35, depthWrite: false, fog: false });
+          var sp = new THREE.Sprite(mat);
+          var sc = 26 + rand() * 42;
+          sp.scale.set(sc, sc * 0.42, 1);
+          sp.position.set((rand() - 0.5) * 260, 34 + rand() * 26, (rand() - 0.5) * 260);
+          clouds.push({ sp: sp, speed: 0.35 + rand() * 0.6 });
+          scene.add(sp);
+        }
+      })();
+
+      /* ============================================================
+         7. The ball-head hero — white sphere head, expressive face,
+         red cap, clothed torso, thin limbs. Idle life: breathing,
+         looking around, blinking, and a wave every so often.
+         ============================================================ */
+      var hero = {}, waveTimer = 6, waveActive = 0;
+      (function buildHero() {
+        var g = new THREE.Group();
+        var skin = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+        var shirt = new THREE.MeshStandardMaterial({ color: 0x2e6fb0, roughness: 0.7 });
+        var pants = new THREE.MeshStandardMaterial({ color: 0x3a3f4a, roughness: 0.8 });
+        var capMat = new THREE.MeshStandardMaterial({ color: 0xd23b2e, roughness: 0.55 });
+        var dark = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.4 });
+
+        var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.26, 0.62, 14), shirt);
+        torso.position.y = 0.86; torso.castShadow = true; g.add(torso);
+
+        var headG = new THREE.Group(); headG.position.y = 1.48; g.add(headG);
+        var head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 28, 22), skin);
+        head.castShadow = true; headG.add(head);
+        // Face: eyes, smile, cheeks — all slightly proud of the sphere.
+        [-1, 1].forEach(function (s) {
+          var eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), dark);
+          eye.position.set(0.12 * s, 0.05, 0.315); eye.name = "eye"; headG.add(eye);
+          var cheek = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0xf2a488, roughness: 0.8 }));
+          cheek.scale.set(1, 0.6, 0.35); cheek.position.set(0.2 * s, -0.06, 0.28); headG.add(cheek);
+        });
+        var smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.016, 8, 20, Math.PI * 0.85), dark);
+        smile.position.set(0, -0.03, 0.315); smile.rotation.z = Math.PI * 1.07; smile.rotation.x = 0.15;
+        headG.add(smile);
+        // Red cap: dome + brim.
+        var cap = new THREE.Mesh(new THREE.SphereGeometry(0.355, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+        cap.position.y = 0.045; cap.castShadow = true; headG.add(cap);
+        var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.035, 20, 1, false, -0.9, 1.8), capMat);
+        brim.position.set(0, 0.14, 0.16); brim.rotation.x = 0.1; headG.add(brim);
+        var button = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), capMat);
+        button.position.y = 0.37; headG.add(button);
+
+        function limb(mat, len, rad) {
+          var grp = new THREE.Group();
+          var m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 0.8, len, 8), mat);
+          m.position.y = -len / 2; m.castShadow = true; grp.add(m);
+          return grp;
+        }
+        var armL = limb(shirt, 0.52, 0.05); armL.position.set(-0.3, 1.12, 0); armL.rotation.z = 0.28; g.add(armL);
+        var armR = limb(shirt, 0.52, 0.05); armR.position.set(0.33, 1.12, 0); armR.rotation.z = -0.28; g.add(armR);
+        [-1, 1].forEach(function (s) {
+          var hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), skin);
+          hand.position.y = -0.55; (s < 0 ? armL : armR).add(hand);
+          var leg = limb(pants, 0.55, 0.06); leg.position.set(0.11 * s, 0.56, 0); g.add(leg);
+          var shoe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.07, 0.24), dark);
+          shoe.position.set(0.11 * s, 0.035, 0.05); shoe.castShadow = true; g.add(shoe);
+        });
+
+        var hx = pathX(4) + 3.1, hz = 4;
+        g.position.set(hx, heightAt(hx, hz), hz);
+        g.rotation.y = -0.7;
+        scene.add(g);
+        contactShadow(hx, hz, 1.9, 0.5);
+        hero = { group: g, head: headG, armR: armR, armL: armL, baseY: g.position.y, x: hx, z: hz };
+      })();
+      document.getElementById("waveBtn").addEventListener("click", function () {
+        if (waveActive <= 0) waveActive = 2.4;
+      });
+
+      /* ---------- Birds: simple flapping V shapes crossing the sky ---------- */
+      var birds = [];
+      (function buildBirds() {
+        var mat = new THREE.MeshBasicMaterial({ color: 0x2c3440, side: THREE.DoubleSide });
+        for (var i = 0; i < 5; i++) {
+          var b = new THREE.Group();
+          var wgeo = new THREE.PlaneGeometry(0.85, 0.26); wgeo.translate(0.42, 0, 0);
+          var wl = new THREE.Mesh(wgeo, mat); wl.rotation.x = -Math.PI / 2;
+          var wr = new THREE.Mesh(wgeo, mat); wr.rotation.x = -Math.PI / 2; wr.rotation.z = Math.PI;
+          var wlP = new THREE.Group(), wrP = new THREE.Group();
+          wlP.add(wl); wrP.add(wr); b.add(wlP); b.add(wrP);
+          scene.add(b);
+          birds.push({
+            g: b, wl: wlP, wr: wrP,
+            ang: rand() * Math.PI * 2, rad: 52 + rand() * 30, h: 24 + rand() * 9,
+            speed: (0.014 + rand() * 0.01) * (rand() > 0.5 ? 1 : -1), flap: rand() * Math.PI * 2
+          });
+        }
+      })();
+
+      /* ============================================================
+         8. Camera — slow cinematic tour on a closed spline; any
+         drag takes over (custom orbit), tour resumes from the
+         button or after 8 idle seconds.
+         ============================================================ */
+      var HY = function () { return hero.group.position.y; };
+      var tourPos = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(30, 17, 34),
+        new THREE.Vector3(hero.x + 7, HY() + 3.2, hero.z + 10),
+        new THREE.Vector3(POND.x + 13, 4.5, POND.z + 13),
+        new THREE.Vector3(-6, 6.5, 22),
+        new THREE.Vector3(-24, 10, -6),
+        new THREE.Vector3(hero.x - 8, HY() + 2.2, hero.z - 7),
+        new THREE.Vector3(8, 20, -30)
+      ], true, "catmullrom", 0.6);
+      var tourTgt = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(hero.x, HY() + 1.3, hero.z),
+        new THREE.Vector3(POND.x, 0, POND.z),
+        new THREE.Vector3(hero.x, HY() + 1.2, hero.z),
+        new THREE.Vector3(-16, 5, -18),
+        new THREE.Vector3(hero.x, HY() + 1.3, hero.z),
+        new THREE.Vector3(0, 2, 0)
+      ], true, "catmullrom", 0.6);
+
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var TOUR_LEN = reduced ? 140 : 85;
+      var auto = true, tourT = 0.13, lastInteract = -10, blend = 1;
+      var orbit = { theta: 0.7, phi: 1.05, radius: 16, target: new THREE.Vector3(hero.x, HY() + 1.2, hero.z) };
+      var tourBtn = document.getElementById("tourBtn");
+      var hint = document.getElementById("hint");
+      function setAuto(v, fromButton) {
+        if (v === auto && fromButton) return;
+        if (!v) {
+          // Seed the orbit from wherever the camera currently is.
+          var off = camera.position.clone().sub(orbit.target);
+          orbit.radius = clamp(off.length(), 4, 60);
+          orbit.theta = Math.atan2(off.x, off.z);
+          orbit.phi = clamp(Math.acos(clamp(off.y / orbit.radius, -1, 1)), 0.15, 1.5);
+        } else { blend = 0; }
+        auto = v;
+        tourBtn.textContent = auto ? "Pause tour" : "Resume tour";
+        tourBtn.setAttribute("aria-pressed", String(!auto));
+        hint.textContent = auto
+          ? "Camera is on a slow cinematic tour — drag to take over, scroll or pinch to zoom."
+          : "You have the camera — drag to look around. The tour resumes when you stop, or tap Resume tour.";
+      }
+      tourBtn.addEventListener("click", function () { setAuto(!auto, true); lastInteract = perfNow(); });
+
+      var dragging = false, px = 0, py = 0, pinchD = 0;
+      function perfNow() { return performance.now() / 1000; }
+      canvas.addEventListener("pointerdown", function (e) {
+        dragging = true; px = e.clientX; py = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+        if (auto) { orbit.target.copy(tourTgt.getPoint(tourT)); setAuto(false); }
+        lastInteract = perfNow();
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+        orbit.theta -= dx * 0.005;
+        orbit.phi = clamp(orbit.phi - dy * 0.005, 0.15, 1.52);
+        lastInteract = perfNow();
+      });
+      function endDrag() { dragging = false; lastInteract = perfNow(); }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      canvas.addEventListener("wheel", function (e) {
+        e.preventDefault();
+        if (auto) { orbit.target.copy(tourTgt.getPoint(tourT)); setAuto(false); }
+        orbit.radius = clamp(orbit.radius * (1 + Math.sign(e.deltaY) * 0.09), 4, 60);
+        lastInteract = perfNow();
+      }, { passive: false });
+      canvas.addEventListener("touchstart", function (e) {
+        if (e.touches.length === 2) {
+          pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          if (auto) { orbit.target.copy(tourTgt.getPoint(tourT)); setAuto(false); }
+        }
+      }, { passive: true });
+      canvas.addEventListener("touchmove", function (e) {
+        if (e.touches.length === 2 && pinchD > 0) {
+          var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          orbit.radius = clamp(orbit.radius * (pinchD / d), 4, 60);
+          pinchD = d; lastInteract = perfNow();
+        }
+      }, { passive: true });
+
+      /* ============================================================
+         9. Animation loop — fixed tour, hero idle life, water
+         debris, clouds, birds. Delta clamped; errors surface in
+         the overlay instead of a black canvas.
+         ============================================================ */
+      var clock = new THREE.Clock();
+      var camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), desired = new THREE.Vector3();
+
+      /* Adaptive quality: the scene is built at full density for real
+         GPUs. If a renderer is genuinely struggling (sustained <16 fps —
+         e.g. software WebGL), step down pixel ratio, then shadow size,
+         then grass draw count, until frames are cheap again. On any
+         real GPU the scaler never engages and nothing changes. */
+      var perfLevel = 0, perfWinT = 0, perfWinF = 0, perfLast = performance.now();
+      function applyPerf() {
+        var base = Math.min(window.devicePixelRatio || 1, 1.25);
+        renderer.setPixelRatio(Math.max(0.6, base - perfLevel * 0.2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (perfLevel >= 2 && sun.shadow.mapSize.x !== 1024) {
+          sun.shadow.mapSize.set(1024, 1024);
+          if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        }
+        if (perfLevel >= 3 && grassCtl) {
+          grassCtl.geo.instanceCount = Math.floor(grassCtl.full * (perfLevel >= 4 ? 0.45 : 0.7));
+        }
+      }
+      function perfTick() {
+        var now = performance.now();
+        perfWinT += (now - perfLast) / 1000; perfLast = now; perfWinF++;
+        if (perfWinT >= 0.7) {
+          var fps = perfWinF / perfWinT;
+          perfWinT = 0; perfWinF = 0;
+          if (fps < 20 && perfLevel < 4) { perfLevel++; applyPerf(); }
+        }
+      }
+      function animate() {
+        requestAnimationFrame(animate);
+        try {
+          var dt = Math.min(clock.getDelta(), 0.05);
+          var t = clock.elapsedTime;
+          uTime.value = t;
+          perfTick();
+
+          // Idle auto-resume.
+          if (!auto && perfNow() - lastInteract > 8) setAuto(true);
+
+          if (auto) {
+            tourT = (tourT + dt / TOUR_LEN) % 1;
+            tourPos.getPoint(tourT, camPos);
+            tourTgt.getPoint(tourT, camTgt);
+            if (blend < 1) {           // ease back onto the spline after manual control
+              blend = Math.min(1, blend + dt / 1.6);
+              var e = blend * blend * (3 - 2 * blend);
+              camera.position.lerp(camPos, e * 0.12 + 0.02);
+              orbit.target.lerp(camTgt, e * 0.12 + 0.02);
+              camera.lookAt(orbit.target);
+              if (blend >= 1) { camera.position.copy(camPos); }
+            } else {
+              camera.position.copy(camPos);
+              orbit.target.copy(camTgt);
+              camera.lookAt(camTgt);
+            }
+          } else {
+            desired.set(
+              orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+              orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+              orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+            );
+            var groundY = heightAt(desired.x, desired.z) + 0.7;
+            if (desired.y < groundY) desired.y = groundY;
+            camera.position.lerp(desired, 0.35);
+            camera.lookAt(orbit.target);
+          }
+
+          // Hero idle: breathing bob, looking around, blinking, waving.
+          var hg = hero.group;
+          hg.position.y = hero.baseY + Math.sin(t * 1.6) * 0.02;
+          hero.head.rotation.y = Math.sin(t * 0.45) * 0.55 + Math.sin(t * 0.13) * 0.2;
+          hero.head.rotation.x = Math.sin(t * 0.3 + 1) * 0.08;
+          hero.armL.rotation.z = 0.28 + Math.sin(t * 1.6) * 0.05;
+          waveTimer -= dt;
+          if (waveTimer < 0 && waveActive <= 0) { waveActive = 2.4; waveTimer = 7 + rand() * 6; }
+          if (waveActive > 0) {
+            waveActive -= dt;
+            var k = Math.min(1, (2.4 - waveActive) / 0.35, waveActive / 0.35);
+            // Wave UP and OUT to the hero's right side — never across the
+            // body. (The old negative arc swung the hand to x≈0, straight
+            // into the face.) At full raise (θ≈2.2 rad) the hand sits at
+            // about (0.75, 1.45) — beside the head with clear air around
+            // it; at both oscillation extremes (θ 1.92–2.52) it stays at
+            // x ≥ 0.62, well outside the 0.34 head radius.
+            hero.armR.rotation.z = -0.28 + k * 2.5 + Math.sin(t * 11) * 0.30 * k;
+            hero.head.rotation.z = 0.12 * k;   // head leans away from the waving hand
+          } else {
+            hero.armR.rotation.z = -0.28 + Math.sin(t * 1.6 + 0.6) * 0.05;
+            hero.head.rotation.z *= 0.9;
+          }
+          var blink = (t % 3.7) < 0.12 ? 0.12 : 1;
+          hero.head.children.forEach(function (c) { if (c.name === "eye") c.scale.y = blink; });
+
+          // Debris drifts and bobs on the pond.
+          debris.forEach(function (d) {
+            d.ang += d.speed * dt;
+            d.mesh.position.set(
+              POND.x + Math.cos(d.ang) * d.rad,
+              WATER_Y + 0.045 + Math.sin(t * 1.8 + d.bob) * 0.03,
+              POND.z + Math.sin(d.ang) * d.rad
+            );
+            d.mesh.rotation.z = d.ang * 0.4;
+          });
+
+          // Clouds drift and wrap.
+          clouds.forEach(function (c) {
+            c.sp.position.x += c.speed * dt;
+            if (c.sp.position.x > 150) c.sp.position.x = -150;
+          });
+
+          // Birds circle, wings flap.
+          birds.forEach(function (b) {
+            b.ang += b.speed * dt * (reduced ? 0.4 : 1);
+            var x = Math.cos(b.ang) * b.rad, z = Math.sin(b.ang) * b.rad;
+            b.g.position.set(x, b.h + Math.sin(t * 0.9 + b.flap) * 0.8, z);
+            b.g.rotation.y = -b.ang - (b.speed > 0 ? 0 : Math.PI);
+            var f = Math.sin(t * 9 + b.flap) * 0.55;
+            b.wl.rotation.z = f; b.wr.rotation.z = -f;
+          });
+
+          renderer.render(scene, camera);
+        } catch (err) {
+          errbox.style.display = "block";
+          errbox.textContent = "Scene error:\n" + (err && err.message ? err.message : err);
+          throw err;
+        }
+      }
+      window.__S={scene:scene,camera:camera,renderer:renderer,hero:hero,uTime:uTime,clouds:clouds,birds:birds,debris:debris,heightAt:heightAt,POND:POND,WATER_Y:WATER_Y,sun:sun,hemi:hemi,SUN_DIR:SUN_DIR};
+
+      window.addEventListener("resize", function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(startShowcase, 10); });
+    } else {
+      setTimeout(startShowcase, 10);
+    }
+    </script>
+  <script src="letters.js"></script><script src="character.js"></script><script src="banner.js"></script><script src="play.js"></script></body>
+</html>

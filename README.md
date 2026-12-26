@@ -1,79 +1,209 @@
-# Krish — 3D Animated Shorts Creator & Creative Developer
+<div align="center">
 
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&pause=1000&color=7AA2F7&center=true&vCenter=true&width=600&lines=3D+Animated+Shorts+Creator;Three.js+%2B+Blender+pipelines;Frame-by-frame+craft+studies" alt="Typing intro" />
-</p>
+<a href="https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase"><img src="assets/banner.webp" width="100%" alt="The name KRISH as giant 3D letters in a wheat meadow. A character in a red cap stands in as the dot of the i, waves and jumps while a train crosses a stone viaduct behind him. A scan line sweeps across and shows the wireframe underneath." /></a>
 
-Hi, I'm **Krish** — I build 3D cartoon Shorts and the creative tooling behind them. My work combines a Three.js + Blender-to-GLB animation pipeline with frame-by-frame studies of what makes short-form video hold attention, plus toolsmithing for AI-assisted animation.
+<h1>Krishna Kumar</h1>
 
-I'm majoring in AI at **IIT Ropar** and serve as a **Google Student Ambassador 2026**.
+**I build software that reads faces, finds train routes and renders 3D worlds.**
 
-<p align="center">
-  <a href="https://www.youtube.com/@KrishClips5000"><img src="https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" /></a>
-  <a href="https://www.linkedin.com/in/krishna-kumar012/"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
-  <img src="https://komarev.com/ghpvc/?username=Krishna-kumar-1&color=blueviolet&style=for-the-badge&label=Profile+views" alt="Profile views" />
-</p>
+![Google Student Ambassador 2026](https://img.shields.io/badge/Google_Student_Ambassador-2026-4285F4?style=for-the-badge&logo=google&logoColor=white&labelColor=1a150d)
+![Major in AI, IIT Ropar](https://img.shields.io/badge/Major_in_AI-IIT_Ropar-e8392c?style=for-the-badge&labelColor=1a150d)
 
----
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-connect-0a66c2?style=for-the-badge&labelColor=1a150d)](https://www.linkedin.com/in/krishna-kumar012/)
+[![Followers](https://img.shields.io/github/followers/Krishna-kumar-1?style=for-the-badge&labelColor=1a150d&color=d9a441&label=Followers)](https://github.com/Krishna-kumar-1?tab=followers)
+![Profile views](https://komarev.com/ghpvc/?username=Krishna-kumar-1&style=for-the-badge&color=86c95a&label=Profile+views)
 
-## 🎬 What I Build
+</div>
 
-- **3D Shorts pipeline** — character scenes rendered in Three.js, authored through a Blender → GLB workflow and finished for vertical short-form delivery
-- **Character systems** — reusable rigs, expressions, and scene setups that keep a series visually consistent
-- **Measured QA gates** — frame-accurate checks on timing, motion, and render quality before anything ships
-- **Craft studies** — viral Shorts broken down frame-by-frame to learn pacing, hooks, and visual payoff
+```python
+class Krish:
+    education = "Major in AI, IIT Ropar"
+    community = "Google Student Ambassador 2026"
+    languages = ["Python", "JavaScript", "Java", "GLSL"]
 
-📖 **Read the full write-up:** [How I Build 3D Shorts](docs/how-i-build-shorts.md) — the pipeline stages, export checks, and QA gates behind every video.
+    def ship(self):
+        yield "Mood Music",       "computer vision",  "655,622-parameter Keras model"
+        yield "Safarnama",        "graph search",     "12,466 trains, 1,894 stations"
+        yield "Wheatbelt Meadow", "real-time 3D",     "68,000 blades of grass in one HTML file"
+```
 
-## ⭐ Featured Project
+<p><img src="assets/trophies.webp" width="100%" alt="Four polished trophies on black plinths, slowly turning. A chrome shark engraved Pull Shark x2 on GitHub, a gold cup engraved Google Student Ambassador 2026, a gold network sphere engraved Major in AI, IIT Ropar, and a chrome rocket engraved YOLO on GitHub." /></p>
 
-**[Wheatbelt Meadow — Three.js Showcase](https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase)** — a public Three.js scene showcasing the environment, lighting, and motion craft behind my 3D Shorts work.
+<p><img src="assets/divider.svg" width="100%" alt="" /></p>
 
-## 🛠️ Tech & Tools
+## Skill map
 
-**Languages & web:**
+Every line below is a real dependency in one of my repositories.
 
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+<p><img src="assets/skills.svg" width="100%" alt="Skill map. Python, JavaScript, Java and GLSL connect to TensorFlow and Keras, MediaPipe, OpenCV, Streamlit, Gemini API, NetworkX, Flask, Android SDK, Leaflet and Three.js, which connect to Mood Music, Safarnama and Wheatbelt Meadow." /></p>
 
-**3D, video & workflow:**
+| Area | What I can do | Where it runs |
+| :--- | :--- | :--- |
+| **Machine learning** | Collect landmark data, train and ship a Keras classifier | [Mood Music](https://github.com/Krishna-kumar-1/Mood-music-recommender) |
+| **Computer vision** | Track face and hands on live video with MediaPipe and OpenCV | [Mood Music](https://github.com/Krishna-kumar-1/Mood-music-recommender) |
+| **LLM apps** | Build a Gemini voice assistant with a rule-based fallback | [Safarnama](https://github.com/Krishna-kumar-1/Safarnama) |
+| **Algorithms** | Route a national rail network by time, price or both | [Safarnama](https://github.com/Krishna-kumar-1/Safarnama) |
+| **Backend and mobile** | Serve a Flask API, package it with Docker and an Android app | [Safarnama](https://github.com/Krishna-kumar-1/Safarnama) |
+| **Real-time graphics** | Write GLSL shaders, instanced geometry and procedural terrain | [Wheatbelt Meadow](https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase) |
 
-![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white) ![Blender](https://img.shields.io/badge/Blender-F5792A?style=for-the-badge&logo=blender&logoColor=white) ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white) ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white) ![YouTube](https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)
+<div align="center">
 
-🌱 **Currently learning:** advanced character animation and lighting in Blender, shader craft for Three.js scenes, and retention-focused short-form editing.
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
+![Keras](https://img.shields.io/badge/Keras-D00000?style=for-the-badge&logo=keras&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=mediapipe&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-4D77CF?style=for-the-badge&logo=numpy&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-8E75F2?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-2FA4B8?style=for-the-badge&logo=flask&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Android](https://img.shields.io/badge/Android-2FA866?style=for-the-badge&logo=android&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-6D4AFF?style=for-the-badge&logo=threedotjs&logoColor=white)
+![WebGL](https://img.shields.io/badge/WebGL-B3122A?style=for-the-badge&logo=webgl&logoColor=white)
+![Blender](https://img.shields.io/badge/Blender-E87D0D?style=for-the-badge&logo=blender&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
 
-## 🎯 Current Focus
+</div>
 
-- Segment-Zero-grade 3D Shorts: stronger hooks, cleaner storytelling in under a minute
-- 60fps motion studies — smoothness as a craft, not an afterthought
-- Colour and glow craft: lighting, grading, and effects that read instantly on a phone screen
+<p><img src="assets/divider.svg" width="100%" alt="" /></p>
 
-## 📊 GitHub Stats
+## Projects
 
-![Krishna-kumar-1's GitHub stats](https://github-readme-stats.vercel.app/api?username=Krishna-kumar-1&show_icons=true&theme=tokyonight)
+<p><a href="https://github.com/Krishna-kumar-1/Mood-music-recommender"><img src="assets/mood.svg" width="100%" alt="Mood Music. A cartoon face is scanned for landmarks, the numbers flow through a neural network, and one of six moods lights up." /></a></p>
 
-![Top languages](https://github-readme-stats.vercel.app/api/top-langs/?username=Krishna-kumar-1&layout=compact&theme=tokyonight)
+A webcam app that reads your expression, names your mood and opens a matching song. It runs on your own machine, so the video never leaves it.
 
-![GitHub streak](https://streak-stats.demolab.com/?user=Krishna-kumar-1&theme=tokyonight)
+<details>
+<summary><b>Engineering notes: how the mood model works</b></summary>
 
-![Contribution activity graph](https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=Krishna-kumar-1&theme=tokyo-night&hide_border=true&area=true)
+<br>
 
-## 🏆 Trophies
+Each frame becomes 1,020 numbers: 468 face points and 21 points per hand, as x and y. Face points are measured from the nose tip and hand points from the index fingertip, so moving around the frame does not change the input.
 
-![GitHub profile trophies](https://trophy.ryglcloud.net/?username=Krishna-kumar-1&theme=tokyonight&no-frame=true)
+$$\hat{y} = \mathrm{softmax}\big(W_3\,\mathrm{relu}(W_2\,\mathrm{relu}(W_1 x + b_1) + b_2) + b_3\big), \qquad x \in \mathbb{R}^{1020}$$
 
-## 🐍 Contribution Snake
+| Layer | Output | Parameters |
+| :--- | ---: | ---: |
+| Dense, relu, dropout 0.2 | 512 | 522,752 |
+| Dense, relu, dropout 0.2 | 256 | 131,328 |
+| Dense, softmax | 6 | 1,542 |
+| **Total** | | **655,622** |
+
+The network is trained on 600 samples, 100 per mood. A second check measures the face directly (smile lift, mouth opening, brow height, head tilt) and overrules the network when the geometry is clear. That check also adds three moods the network was never trained on.
+
+```mermaid
+flowchart LR
+    A[Webcam frame] --> B[MediaPipe Holistic]
+    B --> C[1,020 relative coordinates]
+    B --> D[Face geometry]
+    C --> E[Keras network]
+    E --> F{Fuse}
+    D --> F
+    F --> G[Mood]
+    G --> H[YouTube, YouTube Music or Spotify]
+```
+
+</details>
+
+<br>
+
+<p><a href="https://github.com/Krishna-kumar-1/Safarnama"><img src="assets/safarnama.svg" width="100%" alt="Safarnama. A Dijkstra search spreads across a map of the Indian rail network from Dhanbad and settles on the shortest route to Mumbai." /></a></p>
+
+A route finder for Indian Railways. It compares the fastest, cheapest and best overall routes across 12,466 trains and 1,894 stations, and answers questions in English, Hindi or Hinglish.
+
+<details>
+<summary><b>Engineering notes: how it stays up when an API goes down</b></summary>
+
+<br>
+
+Stations are nodes and train legs are weighted edges in a NetworkX graph. Dijkstra's algorithm finds the best path in $O((V + E)\log V)$ time. Changing the edge weight changes the question from "fastest" to "cheapest".
+
+Live data comes from three tiers. If one is rate limited or offline, the next one answers.
+
+```mermaid
+flowchart LR
+    Q[Request] --> A[RailKit key pool]
+    A -- rate limited --> B[RapidAPI IRCTC hub]
+    B -- unreachable --> C[Offline timetable graph]
+    A --> K[5-minute cache]
+    B --> K
+    C --> K
+    K --> R[Response]
+```
+
+</details>
+
+<br>
+
+<p><a href="https://github.com/Krishna-kumar-1/wheatbelt-meadow-threejs-showcase"><img src="assets/meadow.webp" width="100%" alt="Wheatbelt Meadow. The left half shows the scene as raw geometry, the right half shows it finished, with a pond, wildflowers, a viaduct and a waving character." /></a></p>
+
+A living meadow in Three.js, with no models or textures downloaded. The terrain, trees, water and sky are all generated by code.
+
+<details>
+<summary><b>Engineering notes: how 68,000 blades move at once</b></summary>
+
+<br>
+
+The whole field is one draw call. Every blade carries its own position, height, lean and phase, and the vertex shader works out the wind on the GPU. The tip moves most because the bend grows with the square of the height.
+
+```glsl
+// a slow gust rolls across the field, with a small flutter per blade
+float gust    = sin(dot(offset.xz, vec2(0.10, 0.065)) - uTime * 1.15
+              + sin(offset.x * 0.02 + uTime * 0.23) * 1.4);
+gust          = pow(gust * 0.5 + 0.5, 1.6);
+float flutter = sin(uTime * 2.7 + aPhase + offset.x * 0.6 + offset.z * 0.4) * 0.045;
+
+float bend = 0.10 + gust * 0.5 + flutter;
+float h2   = uv.y * uv.y;                 // root stays put, tip swings
+world.x += bend * h2 * 0.82 * aScale;
+world.z += bend * h2 * 0.38 * aScale;
+world.y -= bend * h2 * 0.22 * aScale;     // a bent blade is also a shorter one
+```
+
+</details>
+
+<p><img src="assets/divider.svg" width="100%" alt="" /></p>
+
+## Activity
+
+My last year on GitHub, planted as a wheat field. One tile is one day, and busier days grow taller wheat. A GitHub Action replants it every night.
+
+<p><img src="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/wheat-field.svg" width="100%" alt="GitHub contributions for the last year drawn as a wheat field, with totals and streaks" /></p>
+
+<div align="center">
+
+<a href="https://github.com/ryo-ma/github-profile-trophy"><img src="https://trophy.ryglcloud.net/?username=Krishna-kumar-1&theme=gruvbox&no-frame=true&rank=-C,-%3F&column=3&margin-w=14" alt="Live GitHub trophies for commits, pull requests and repositories" /></a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake.svg" />
-  <img alt="github-snake" src="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake.svg" />
+  <img src="https://raw.githubusercontent.com/Krishna-kumar-1/Krishna-kumar-1/output/github-contribution-grid-snake.svg" width="100%" alt="A snake eating my contribution graph" />
 </picture>
 
-## 🌐 Connect
+</div>
 
-- 🎥 YouTube: [@KrishClips5000](https://www.youtube.com/@KrishClips5000)
-- 💼 LinkedIn: [Krishna Kumar](https://www.linkedin.com/in/krishna-kumar012/)
+<details>
+<summary><b>How this page is made</b></summary>
 
----
+<br>
 
-*Building small worlds, one frame at a time.*
+| Piece | Technique |
+| :--- | :--- |
+| Banner | The meadow above, relit and extended in Three.js. Two passes, shaded and wireframe, joined by the scan line. Source in [`studio/`](studio) |
+| Trophies | Physically based metal lit by an HDR studio built in code. Source in [`studio/`](studio) |
+| Skill map and project cards | Hand-built SVG animation. No JavaScript, no external services |
+| Route search | A real Dijkstra run. The stations light up in the order the algorithm visits them |
+| Wheat field | [`scripts/wheat_field.py`](scripts/wheat_field.py), standard library only, run nightly by [GitHub Actions](.github/workflows/snake.yml) |
+
+</details>
+
+<p><img src="assets/divider.svg" width="100%" alt="" /></p>
+
+<div align="center">
+
+**Want to build something together?** [Message me on LinkedIn](https://www.linkedin.com/in/krishna-kumar012/)
+
+<sub>I also animate 3D shorts on <a href="https://www.youtube.com/@KrishClips5000">YouTube</a>.</sub>
+
+</div>
